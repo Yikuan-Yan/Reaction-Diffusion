@@ -1,14 +1,14 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
+from matplotlib.animation import FuncAnimation, PillowWriter
 
 # ----------------------------------------------------------------------------
 # Parameters for the Gray–Scott reaction–diffusion system
 # ----------------------------------------------------------------------------
-Du = 0.16            # Diffusion rate of chemical U
-Dv = 0.08            # Diffusion rate of chemical V
-F  = 0.060           # Feed rate of U
-k  = 0.062           # Kill rate (removal) of V
+Du = 0.16           # Diffusion rate of chemical U #0.16
+Dv = 0.08            # Diffusion rate of chemical V #0.08
+F  = 0.06           # Feed rate of U                    # 0.060
+k  = 0.0606           # Kill rate (removal) of V          # 0.062
 
 # ----------------------------------------------------------------------------
 # Grid and spatial setup
@@ -22,14 +22,16 @@ X, Y = np.meshgrid(x, y)           # 2D meshgrid for spatial calculations
 # Time settings
 # ----------------------------------------------------------------------------
 dt = 1.0               # Time step for reaction–diffusion updates
-total_steps = 20000    # Total number of reaction–diffusion iterations
+total_steps = 60000    # Total number of reaction–diffusion iterations
 steps_per_frame = 50    # How many iterations per animation frame
 
 # ----------------------------------------------------------------------------
 # Shear flow (advection) parameters
 # ----------------------------------------------------------------------------
-gamma_dot = 0.5        # Shear rate (velocity gradient)
+gamma_dot = 2        # Shear rate (velocity gradient)
 dt_step = 0.02         # Physical time per frame for the shear displacement
+startflow = 0     # Time to start the flow
+endflow = 800
 
 # ----------------------------------------------------------------------------
 # Laplacian operator with periodic boundary conditions
@@ -103,7 +105,7 @@ def flow(Z, frame):
     converted to pixel shift, then applied using integer roll + linear interpolation.
     """
     # 1) Compute physical shift for each row: u = gamma_dot * Y
-    shift_phys = gamma_dot * Y[:, 0] * dt_step
+    shift_phys = gamma_dot * np.sin(np.pi*Y[:, 0]) * dt_step
     # Convert from physical units [-1,1] to pixel units [-(N-1)/2, (N-1)/2]
     shift_pix = shift_phys * (grid_size - 1) / 2
 
@@ -147,8 +149,9 @@ def update(frame):
         np.clip(V, 0, 1, out=V)
 
     # 2) Apply shear flow (advection)
-    U = flow(U, frame)
-    V = flow(V, frame)
+    if frame * steps_per_frame > startflow and frame * steps_per_frame < endflow:
+        U = flow(U, frame)
+        V = flow(V, frame)
 
     # 3) Update the images in the plot
     caxU.set_data(U)
@@ -162,4 +165,9 @@ def update(frame):
 # ----------------------------------------------------------------------------
 frames = total_steps // steps_per_frame
 anim = FuncAnimation(fig, update, frames=frames, interval=50, blit=False)
+
+# Save as GIF using PillowWriter
+writer = PillowWriter(fps=20)
+anim.save('gray_scott_reaction_diffusion3.gif', writer=writer)
+
 plt.show()

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Large gif demos (>100 MB, blocked by GitHub file limit)
+gray_scott_shear.gif
+gray_scott_vortex.gif
